@@ -54,7 +54,7 @@ export const sendContact = createContactAction({
 ```
 
 The form sends one email, to both the visitor and the company, so they share one conversation. It comes from the
-company by name, from the sending address (`EMAIL_SENDER_ADDRESS`), with replies set to go to the company: replying,
+company by name, from the sending address (`EMAIL_SENDER_ADDRESS`: `communications@web.<domain>`, the address of every automated email), with replies set to go to the company: replying,
 the visitor reaches the company, and replying to all, the company reaches the visitor (the sending address never
 appears). The subject is "Contact · Ana (Café) · <conversation identifier>", a UUID version 7. The email thanks the
 visitor by name, says the company will answer within a working day and that replying adds to the conversation, lists
