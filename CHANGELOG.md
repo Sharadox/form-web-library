@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/form-web-library`, newest first.
 
+## 0.9.0
+
+Vercel BotID for contact forms: protectFormSubmissions (form-protection) starts BotID in the browser for the form submissions to the given paths (on Vercel only), isUnwantedBot (bot-identification) asks BotID's free Basic check on the server (verified bots get through), and createContactAction refuses what BotID calls a bot like a failed sending, before rate limits, sending nothing (option isUnwantedBot). The honeypot and fill-time checks stay.
+
 ## 0.8.3
 
 Workflows from git-hub-action-library v0.2.2: npm Trusted Publishing only

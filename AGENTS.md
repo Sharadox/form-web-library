@@ -4,7 +4,7 @@ The guide for any agent (or person) working in this repository. It is vendor-neu
 
 ## What it is for
 
-Forms: a phone field with every country's flag and calling code, and on the server field reading, honeypot and fill-time bot checks, rate limiting and a contact form action that emails messages with the visitor as reply-to.
+Forms: a phone field with every country's flag and calling code, Vercel BotID for form submissions, and on the server field reading, BotID, honeypot and fill-time bot checks, rate limiting and a contact form action that emails messages with the visitor as reply-to.
 
 ## Layout
 

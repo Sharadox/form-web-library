@@ -4,14 +4,15 @@ Forms, written once for every site.
 
 In the browser:
 
+- **Bot protection for form submissions (`form-protection`):** starts Vercel BotID for the requests a form sends (a server action posts to its page's path), so the server can tell people from bots without a puzzle. Pages stay open to everyone, search engines and AI crawlers included.
 - **A phone field (`phone-field`):** a button with the country's flag and calling code opens a searchable list of every country, named in the page's language, and the number box beside it takes digits only. Pasting "+44…" or "0044…" picks the country. The form receives one field with "+351 912345678". Its colors come from the text and the `--phone-field-*` variables (`-line`, `-accent`, `-surface`, `-popover`, `-radius`, `-gap`). Flags come from `@sharadox/icon-web-library` and load on their own, after the field.
 
 On the server:
 
 - **Field reading:** trimmed and capped in length.
-- **Bot checks:** a hidden honeypot field, and a minimum time to fill the form.
+- **Bot checks:** Vercel BotID's free Basic check (`bot-identification`; verified bots, agents acting for someone, get through), a hidden honeypot field, and a minimum time to fill the form.
 - **Rate limiting:** a sliding window per key.
-- **A contact form action:** it validates, fakes success for bots, limits each address and everyone together per day (50 emails by default, `dailyMaximum`, so a flood from many addresses can't run up the email bill), and emails the message in text and HTML with the visitor as reply-to, through `@sharadox/email-web-library`.
+- **A contact form action:** it validates, fakes success for bots caught by the honeypot or the fill time, refuses what BotID calls a bot like a failed sending (nothing sent, nothing counted; a person it got wrong still sees the company's address), limits each address and everyone together per day (50 emails by default, `dailyMaximum`, so a flood from many addresses can't run up the email bill), and emails the message in text and HTML with the visitor as reply-to, through `@sharadox/email-web-library`.
 - **Options per site:**
   - accept a phone instead of an email (`reach: "email-or-phone"`)
   - make the message optional (`requireMessage: false`) or ask for a longer one (`minimumMessageLength`)
@@ -72,6 +73,18 @@ export async function sendContactAction(_: ContactState, form: FormData) {
 }
 ```
 
+Protect the form's submissions in the site's `src/instrumentation-client.ts`, one path for each page that has the form
+(the server action posts to the page it runs on). Without it, BotID calls every submission a bot. It works on Vercel
+only (a local or continuous integration `next start` skips BotID on both sides), needs no Next.js configuration
+wrapper (Vercel routes BotID's requests itself), and uses Basic only: never turn on Deep Analysis, which is paid.
+
+```ts
+// src/instrumentation-client.ts
+import { protectFormSubmissions } from "@sharadox/form-web-library/form-protection";
+
+protectFormSubmissions(["/en", "/pt"]); // the pages with the contact form
+```
+
 The form sends these fields:
 
 - **text:** `name`, `email`, `phone`, `company`, `message`, plus any `fields` the site adds
@@ -83,17 +96,19 @@ The email server comes from `EMAIL_SERVER_*` and `EMAIL_SENDER_ADDRESS`.
 
 ## API
 
-| Import              | Export                                                                                                                                                                                                                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `…/contact-problem` | `contactProblems({ name, email, phone })`: what a form's contact details still lack                                                                                                                                                                                                                |
-| `…/choice-request`  | `requestChoices(event, choices)`, `useChoiceRequests(event, onRequest)`: a button elsewhere asks the form to tick choices                                                                                                                                                                          |
-| `…/bot-field`       | `<BotFields />`: the honeypot and fill-time fields `isLikelyBot` reads                                                                                                                                                                                                                             |
-| `…/contact-action`  | `createContactAction(options)` → `(form, ip) => Promise<ContactState>`; `ENGLISH_LABELS`, `PORTUGUESE_LABELS`, `CONTACT_LABELS`, `plainDesign(company)`, `textIn(text, locale)`; `ContactState`, `ContactActionOptions`, `ContactLabels`, `ContactText` and `EmailLogo` in `…/contact-action/type` |
-| `…/parse-contact`   | `parseContact(form, { choices?, choiceField?, reach?, requireMessage?, minimumMessageLength?, requireChoice?, fields?, now? })` → `bot`, `invalid` or `valid`                                                                                                                                      |
-| `…/contact-check`   | `isEmail(text)`, `isPhone(text)`: the rules the action uses, safe in the browser for checks before sending                                                                                                                                                                                         |
-| `…/bot-check`       | `isLikelyBot(form, { honeypotField?, startedAtField?, minimumFillTime?, now? })`                                                                                                                                                                                                                   |
-| `…/rate-limit`      | `createRateLimiter({ window, maximum })` → `(key, now?) => boolean` (kept in memory, per server instance)                                                                                                                                                                                          |
-| `…/field`           | `readField(form, name, maximumLength)`                                                                                                                                                                                                                                                             |
+| Import                 | Export                                                                                                                                                                                                                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `…/contact-problem`    | `contactProblems({ name, email, phone })`: what a form's contact details still lack                                                                                                                                                                                                                |
+| `…/choice-request`     | `requestChoices(event, choices)`, `useChoiceRequests(event, onRequest)`: a button elsewhere asks the form to tick choices                                                                                                                                                                          |
+| `…/bot-field`          | `<BotFields />`: the honeypot and fill-time fields `isLikelyBot` reads                                                                                                                                                                                                                             |
+| `…/contact-action`     | `createContactAction(options)` → `(form, ip) => Promise<ContactState>`; `ENGLISH_LABELS`, `PORTUGUESE_LABELS`, `CONTACT_LABELS`, `plainDesign(company)`, `textIn(text, locale)`; `ContactState`, `ContactActionOptions`, `ContactLabels`, `ContactText` and `EmailLogo` in `…/contact-action/type` |
+| `…/parse-contact`      | `parseContact(form, { choices?, choiceField?, reach?, requireMessage?, minimumMessageLength?, requireChoice?, fields?, now? })` → `bot`, `invalid` or `valid`                                                                                                                                      |
+| `…/contact-check`      | `isEmail(text)`, `isPhone(text)`: the rules the action uses, safe in the browser for checks before sending                                                                                                                                                                                         |
+| `…/form-protection`    | `protectFormSubmissions(paths, { onVercel?, initialize? })`: Vercel BotID in the browser for the form submissions (POST) to those paths; nothing off Vercel                                                                                                                                        |
+| `…/bot-identification` | `isUnwantedBot({ onVercel?, allowVerifiedBots?, check? })` → `Promise<boolean>`: BotID's Basic verdict on the current request (server); `BotVerdict`, `BotIdentificationOptions` in `…/bot-identification/type`                                                                                    |
+| `…/bot-check`          | `isLikelyBot(form, { honeypotField?, startedAtField?, minimumFillTime?, now? })`                                                                                                                                                                                                                   |
+| `…/rate-limit`         | `createRateLimiter({ window, maximum })` → `(key, now?) => boolean` (kept in memory, per server instance)                                                                                                                                                                                          |
+| `…/field`              | `readField(form, name, maximumLength)`                                                                                                                                                                                                                                                             |
 
 ## Develop
 
