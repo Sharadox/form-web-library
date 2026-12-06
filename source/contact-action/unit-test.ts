@@ -190,6 +190,33 @@ describe("createContactAction", () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  test("refuses what BotID calls a bot before anything else counts or sends, like a failed sending", async () => {
+    const isUnwantedBot = vi.fn(async () => true);
+    const action = create({ isUnwantedBot, rateLimit: { window: 60_000, maximum: 1 } });
+    expect(await action(form(valid), "8.8.8.1")).toEqual({ status: "failed" });
+    expect(await action(form(valid), "8.8.8.1")).toEqual({ status: "failed" });
+    expect(send).not.toHaveBeenCalled();
+    // The honeypot and invalid input are answered first, without asking BotID.
+    isUnwantedBot.mockClear();
+    expect(await action(form({ ...valid, website: "spam" }), "8.8.8.1")).toEqual({ status: "sent" });
+    expect(await action(form({ ...valid, email: "nope" }), "8.8.8.1")).toEqual({ status: "invalid" });
+    expect(isUnwantedBot).not.toHaveBeenCalled();
+    // A bot's attempts used up nothing: a person from the same address still gets through.
+    isUnwantedBot.mockResolvedValue(false);
+    expect(await action(form(valid), "8.8.8.1")).toEqual({ status: "sent" });
+  });
+
+  test("refuses when BotID can't be asked, and reports it", async () => {
+    const reportError = vi.fn();
+    const failure = new Error("no OIDC token");
+    const isUnwantedBot = async () => {
+      throw failure;
+    };
+    expect(await create({ isUnwantedBot, reportError })(form(valid), "8.8.8.2")).toEqual({ status: "failed" });
+    expect(reportError).toHaveBeenCalledWith("contact: bot check failed", failure);
+    expect(send).not.toHaveBeenCalled();
+  });
+
   test("limits each address", async () => {
     const action = create({ rateLimit: { window: 60_000, maximum: 1 } });
     expect((await action(form(valid), "5.5.5.5")).status).toBe("sent");

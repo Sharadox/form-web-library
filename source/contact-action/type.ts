@@ -98,4 +98,10 @@ export interface ContactActionOptions {
   reportError?: (message: string, error: unknown) => void;
   /** A new conversation identifier, a UUID version 7 by default (tests give their own). */
   identifier?: () => string;
+  /**
+   * Whether the request comes from a bot to refuse: Vercel BotID's free Basic check by default (`isUnwantedBot`, which
+   * lets verified bots through and asks nothing off Vercel). The page must protect its form submissions with
+   * `protectFormSubmissions`, or every request looks like a bot.
+   */
+  isUnwantedBot?: () => Promise<boolean>;
 }

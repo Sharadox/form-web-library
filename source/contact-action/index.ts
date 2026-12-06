@@ -4,6 +4,7 @@ import { uuidVersion7 } from "@sharadox/web-library/identifier/uuid-version-7";
 import { separated } from "@sharadox/web-library/text/separated";
 import { createRateLimiter } from "@sharadox/form-web-library/rate-limit";
 import { parseContact } from "@sharadox/form-web-library/parse-contact";
+import { isUnwantedBot as askBotIdentification } from "@sharadox/form-web-library/bot-identification";
 import type {
   ContactActionOptions,
   ContactLabels,
@@ -66,7 +67,8 @@ export const plainDesign = (company: string): EmailDesign => ({
 });
 
 /**
- * Builds the work of a contact form's server action: checks for bots (they get a fake success), validates, limits
+ * Builds the work of a contact form's server action: checks for bots (the honeypot and fill time get a fake success;
+ * what Vercel BotID calls a bot, a refusal like a failed sending, with nothing sent), validates, limits
  * each address and everyone together per day (`dailyMaximum`, so a flood can't run up the email bill), then sends one
  * email to both the visitor and the company (`to`), so they share one conversation: replying, the visitor reaches the
  * company; replying to all, the company reaches the visitor (the sending address is never in the way: replies go to
@@ -103,6 +105,7 @@ export function createContactAction({
   createSender = createEmailSender,
   reportError = (message, error) => console.error(message, error),
   identifier = () => uuidVersion7(),
+  isUnwantedBot = askBotIdentification,
 }: ContactActionOptions): (form: FormData, ip: string) => Promise<ContactState> {
   const allow = createRateLimiter(rateLimit);
   const allowToday = createRateLimiter({ window: 24 * 60 * 60 * 1000, maximum: dailyMaximum });
@@ -118,6 +121,14 @@ export function createContactAction({
     });
     if (parsed.kind === "bot") return { status: "sent" };
     if (parsed.kind === "invalid") return { status: "invalid" };
+    // Vercel BotID, before anything is counted or sent: a bot is refused like a failed sending (a person it got wrong
+    // still sees the company's address), and uses up nobody's messages.
+    try {
+      if (await isUnwantedBot()) return { status: "failed" };
+    } catch (error) {
+      reportError("contact: bot check failed", error);
+      return { status: "failed" };
+    }
     // Each address first, so one address can't use up everyone's daily emails.
     if (!allow(ip) || !allowToday("everyone")) return { status: "rate-limited" };
     const message = parsed.value;
