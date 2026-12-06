@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/form-web-library",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "description": "Forms: a phone field with every country's flag and calling code, Vercel BotID for form submissions, and on the server field reading, BotID, honeypot and fill-time bot checks, rate limiting and a contact form action that emails messages with the visitor as reply-to.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -89,6 +89,7 @@
   "dependencies": {
     "@sharadox/email-web-library": "^0.7.1",
     "@sharadox/icon-web-library": "^0.6.2",
+    "@sharadox/internationalization-web-library": "0.5.0-development.54",
     "@sharadox/web-library": "^0.11.1",
     "botid": "^1.5.14"
   },
