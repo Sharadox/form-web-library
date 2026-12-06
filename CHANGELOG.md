@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/form-web-library`, newest first.
 
+## 0.9.2
+
+PhoneField names and sorts countries with the language's region (internationalization-web-library's regionalTag): a bare `pt` is pt-PT (`Irão`, not `Irã`), `en` en-US.
+
 ## 0.9.1
 
 PhoneField's locale documentation names bare tags (`pt`, `en`).
