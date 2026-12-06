@@ -49,12 +49,12 @@ beforeEach(() => {
 
 describe("createContactAction", () => {
   test("sends one email to the visitor and the company, replies going to the company", async () => {
-    vi.stubEnv("EMAIL_SENDER_ADDRESS", "contact@web.sharadox.com");
+    vi.stubEnv("EMAIL_SENDER_ADDRESS", "communications@web.sharadox.com");
     const sent = await create({ logo, darkLogo })(form({ ...valid, need: ["other", "logo"] }), "1.2.3.4");
     expect(sent).toEqual({ status: "sent" });
     expect(send).toHaveBeenCalledTimes(1);
     const message = send.mock.calls[0]![0];
-    expect(message.from).toEqual({ name: "Sharadox", address: "contact@web.sharadox.com" });
+    expect(message.from).toEqual({ name: "Sharadox", address: "communications@web.sharadox.com" });
     expect(message.to).toEqual([{ name: "Ana Sá", address: "ana@example.com" }, "contact@sharadox.com"]);
     expect(message.replyTo).toBe("contact@sharadox.com");
     // In the language the visitor used the form in, with the conversation's identifier.
@@ -178,9 +178,9 @@ describe("createContactAction", () => {
       code: "configuration",
       message: "EMAIL_SENDER_ADDRESS is missing (Amazon SES has no server user to send as)",
     });
-    vi.stubEnv("EMAIL_SENDER_ADDRESS", "contact@web.sharadox.com");
+    vi.stubEnv("EMAIL_SENDER_ADDRESS", "communications@web.sharadox.com");
     expect((await action(form(valid), "5.5.5.6")).status).toBe("sent");
-    expect(send.mock.calls[0]![0].from.address).toBe("contact@web.sharadox.com");
+    expect(send.mock.calls[0]![0].from.address).toBe("communications@web.sharadox.com");
   });
 
   test("fakes success for bots without sending, and reports invalid input", async () => {
