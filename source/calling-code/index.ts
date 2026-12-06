@@ -1,7 +1,7 @@
 /**
  * Every country's international calling code (digits after the "+"), by ISO 3166-1 alpha-2 code. Countries sharing
  * a code (the United States, Canada and the Caribbean share 1) each have it. From libphonenumber's metadata (Apache
- * 2.0, see NOTICE.md).
+ * 2.0, see LICENSE.md).
  */
 export const CALLING_CODES = {
   AC: "247",
