@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/form-web-library`, newest first.
 
+## 0.10.0
+
+Actions named by their verb. Renamed: contact-action → contact-send (createContactAction → createContactSend, ContactActionOptions → ContactSendOptions), form-protection → form-protect (protectFormSubmissions → protectForms, FormProtectionOptions → FormProtectOptions), bot-identification → bot-identify (BotIdentificationOptions → BotIdentifyOptions), parse-contact → contact-parse. The old contact-action, form-protection and bot-identification paths stay as deprecated aliases until nothing imports them.
+
 ## 0.9.2
 
 PhoneField names and sorts countries with the language's region (internationalization-web-library's regionalTag): a bare `pt` is pt-PT (`Irão`, not `Irã`), `en` en-US.

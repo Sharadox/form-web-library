@@ -1,17 +1,10 @@
-/** What BotID says about a request: botid/server's `checkBotId()` answer, the parts read here. */
-export interface BotVerdict {
-  isBot: boolean;
-  isVerifiedBot: boolean;
-}
+/**
+ * The old path of `bot-identify/type`, kept while other repositories still import it; it goes once nothing imports
+ * it.
+ */
+import type { BotIdentifyOptions } from "@sharadox/form-web-library/bot-identify/type";
 
-export interface BotIdentificationOptions {
-  /**
-   * Whether the code runs on Vercel, where BotID works; `VERCEL` is "1" there. Elsewhere (a local or continuous
-   * integration `next start`) there is no BotID to ask, so nothing is called a bot.
-   */
-  onVercel?: boolean;
-  /** Lets verified bots (agents acting for someone, signed by their operators) through; true by default. */
-  allowVerifiedBots?: boolean;
-  /** Asks BotID about the current request; botid/server's `checkBotId` (Basic, free) by default. */
-  check?: () => Promise<BotVerdict>;
-}
+export type { BotVerdict } from "@sharadox/form-web-library/bot-identify/type";
+
+/** @deprecated Use `BotIdentifyOptions` from `@sharadox/form-web-library/bot-identify/type`. */
+export type BotIdentificationOptions = BotIdentifyOptions;

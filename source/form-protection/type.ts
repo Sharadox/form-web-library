@@ -1,15 +1,10 @@
-/** One request BotID's browser script vouches for: botid/client/core's `initBotId` entry. */
-export interface ProtectedRequest {
-  path: string;
-  method: string;
-}
+/**
+ * The old path of `form-protect/type`, kept while other repositories still import it; it goes once nothing imports
+ * it.
+ */
+import type { FormProtectOptions } from "@sharadox/form-web-library/form-protect/type";
 
-export interface FormProtectionOptions {
-  /**
-   * Whether the page runs on Vercel, which serves BotID's script; `NEXT_PUBLIC_VERCEL_ENV` is set there. Elsewhere
-   * the script isn't served and would stop the form's request, so nothing is started.
-   */
-  onVercel?: boolean;
-  /** Starts BotID in the browser; botid/client/core's `initBotId` by default. */
-  initialize?: (options: { protect: ProtectedRequest[] }) => void;
-}
+export type { ProtectedRequest } from "@sharadox/form-web-library/form-protect/type";
+
+/** @deprecated Use `FormProtectOptions` from `@sharadox/form-web-library/form-protect/type`. */
+export type FormProtectionOptions = FormProtectOptions;

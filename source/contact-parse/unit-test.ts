@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseContact } from "@sharadox/form-web-library/parse-contact";
+import { parseContact } from "@sharadox/form-web-library/contact-parse";
 
 const form = (fields: Record<string, string | string[]>) => {
   const data = new FormData();
