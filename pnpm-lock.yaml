@@ -15,8 +15,8 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2(react@19.3.1)
       '@sharadox/internationalization-web-library':
-        specifier: 0.5.0-development.54
-        version: 0.5.0-development.54(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
+        specifier: 0.5.0-verb-naming.57
+        version: 0.5.0-verb-naming.57(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
       '@sharadox/web-library':
         specifier: ^0.11.1
         version: 0.11.1
@@ -834,8 +834,8 @@ packages:
       react:
         optional: true
 
-  '@sharadox/internationalization-web-library@0.5.0-development.54':
-    resolution: {integrity: sha512-HH05LnXR2ODPguNj69tOKpxeEnOrW6qdoY8vXOeagAvGx7ZR/2SL3mQDaYPtjYPzZjhggK9s28UWucokqW6Flw==}
+  '@sharadox/internationalization-web-library@0.5.0-verb-naming.57':
+    resolution: {integrity: sha512-9EKGQ/aAtV+So3IlcUEzv54ua2zaHHjOR9VRY0KWvO6TphQrcv9/ht5UiyzjSrsXe4qW8/aJBHB+ahZ1+H6wjQ==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -1225,8 +1225,8 @@ packages:
   caniuse-lite@1.0.30001826:
     resolution: {integrity: sha512-wTB+9tIbLro/BCXwLuNV1meHE4L9dS6dArMDwgYfNBPMYScqClHyGunhkCSDtHhe/69Xl0sHlKgBVZ+fNsYtWA==}
 
-  caniuse-lite@1.0.30001834:
-    resolution: {integrity: sha512-m7Jffh8Vc/0K0JdR3aX6Z7iwvq1uzJpGUCTdaiQwBCv2XY7RTB1+m4n102UYldosdAgKCDoilszszKnFxIetPA==}
+  caniuse-lite@1.0.30001833:
+    resolution: {integrity: sha512-XJcnnYFV24XmwtjzSWuL0kXxIzVT7o7V3FQevoF/jfMn4AYLhr3FGXAzUwyS82mXyVW6X9i9rb4SgB/jUPPYFA==}
 
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
@@ -2778,7 +2778,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@sharadox/internationalization-web-library@0.5.0-development.54(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
+  '@sharadox/internationalization-web-library@0.5.0-verb-naming.57(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
     dependencies:
       '@sharadox/web-library': 0.11.1
       next: 16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
@@ -3172,7 +3172,7 @@ snapshots:
 
   caniuse-lite@1.0.30001826: {}
 
-  caniuse-lite@1.0.30001834: {}
+  caniuse-lite@1.0.30001833: {}
 
   chai@6.3.0: {}
 
@@ -3571,7 +3571,7 @@ snapshots:
       '@next/safe-image-optimization': 0.0.5
       '@swc/helpers': 0.5.24
       baseline-browser-mapping: 2.11.44
-      caniuse-lite: 1.0.30001834
+      caniuse-lite: 1.0.30001833
       postcss: 8.5.23
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
