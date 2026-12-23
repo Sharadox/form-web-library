@@ -9,17 +9,17 @@ importers:
   .:
     dependencies:
       '@sharadox/email-web-library':
-        specifier: ^0.7.1
-        version: 0.7.1
+        specifier: 0.10.1-development.99
+        version: 0.10.1-development.99
       '@sharadox/icon-web-library':
-        specifier: ^0.6.2
-        version: 0.6.2(react@19.3.1)
+        specifier: 0.9.1-development.94
+        version: 0.9.1-development.94(react@19.3.1)
       '@sharadox/internationalization-web-library':
-        specifier: 0.5.0-development.54
-        version: 0.5.0-development.54(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
+        specifier: 0.5.1-development.71
+        version: 0.5.1-development.71(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
       '@sharadox/web-library':
-        specifier: ^0.11.1
-        version: 0.11.1
+        specifier: 0.12.1-development.75
+        version: 0.12.1-development.75
       botid:
         specifier: ^1.5.14
         version: 1.5.14(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)
@@ -810,8 +810,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sharadox/email-web-library@0.7.1':
-    resolution: {integrity: sha512-jzfuRj+xy68bmteHqOgNZRrKfH8U6QF+Hx0R7UoINg8BWmVUFeT+zpXTUX+TG/ftypC4TqbpAuv0aRbRaEXaaw==}
+  '@sharadox/email-web-library@0.10.1-development.99':
+    resolution: {integrity: sha512-VogzjCsalE5M9K3xJ3fhevTKqTnumrOdFofqK5m4quUpiMDiB4ep40wEnmGguAiCQpV6uwRE9culcaY1KFyfQQ==}
     engines: {node: '>=26'}
 
   '@sharadox/es-lint-configuration-web-library@0.1.3':
@@ -825,8 +825,8 @@ packages:
       eslint-config-next:
         optional: true
 
-  '@sharadox/icon-web-library@0.6.2':
-    resolution: {integrity: sha512-/XVRwyBru8PCFbfN0fYnPda7tcP8tLJ4FybGncbH7+24rzxt0ZmQlKJ5C/mbwxjTiMyJM1Qxc6ZUv0Zo1kt9Aw==}
+  '@sharadox/icon-web-library@0.9.1-development.94':
+    resolution: {integrity: sha512-wmqDR6rh6+HeLgyjPopDjUPofEsa19zzvhnuPUunsjiazZqV67Go6U4XMoC14HkCfJDI0C0OHtG3sdZrbKXeNw==}
     engines: {node: '>=26'}
     peerDependencies:
       react: '>=19'
@@ -834,8 +834,8 @@ packages:
       react:
         optional: true
 
-  '@sharadox/internationalization-web-library@0.5.0-development.54':
-    resolution: {integrity: sha512-HH05LnXR2ODPguNj69tOKpxeEnOrW6qdoY8vXOeagAvGx7ZR/2SL3mQDaYPtjYPzZjhggK9s28UWucokqW6Flw==}
+  '@sharadox/internationalization-web-library@0.5.1-development.71':
+    resolution: {integrity: sha512-0zX21fvNeIrJTjofUJU4wiuLxnmRNGJLDixNPvVLzg4nvusqX+kbWQ9hXzJPUV5D1/BBksAjMrXW05vEkmhTww==}
     engines: {node: '>=26'}
     peerDependencies:
       next: '>=16'
@@ -872,8 +872,8 @@ packages:
       '@vitest/coverage-v8': '>=5'
       vitest: '>=5'
 
-  '@sharadox/web-library@0.11.1':
-    resolution: {integrity: sha512-8DZLPOh45wG/e0sdfR+dKEX33pOZzV5bNOfPS5MwQTu41mj+NyE4OWqO2XElacMUSA1EBhGF4Gpt5XVz/NWsaQ==}
+  '@sharadox/web-library@0.12.1-development.75':
+    resolution: {integrity: sha512-tZkCu33NPCYqVNbh+B5Qygvqd9FqkmNjNJQHd7LPuaJ8WrK8+ekDWXc6moPE/EMhYGE0YiIvd4DhOH45w99tyw==}
     engines: {node: '>=26'}
 
   '@shikijs/engine-oniguruma@3.23.0':
@@ -2755,10 +2755,10 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sharadox/email-web-library@0.7.1':
+  '@sharadox/email-web-library@0.10.1-development.99':
     dependencies:
       '@aws-sdk/client-sesv2': 3.1175.0
-      '@sharadox/web-library': 0.11.1
+      '@sharadox/web-library': 0.12.1-development.75
       '@vercel/oidc-aws-credentials-provider': 3.3.21
       nodemailer: 10.6.1
 
@@ -2774,13 +2774,13 @@ snapshots:
       - '@typescript/native'
       - supports-color
 
-  '@sharadox/icon-web-library@0.6.2(react@19.3.1)':
+  '@sharadox/icon-web-library@0.9.1-development.94(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
-  '@sharadox/internationalization-web-library@0.5.0-development.54(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
+  '@sharadox/internationalization-web-library@0.5.1-development.71(next@16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2))(react@19.3.1)':
     dependencies:
-      '@sharadox/web-library': 0.11.1
+      '@sharadox/web-library': 0.12.1-development.75
       next: 16.5.0(@babel/core@7.29.13)(@types/node@24.19.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(sass@1.108.2)
       react: 19.3.1
 
@@ -2810,7 +2810,7 @@ snapshots:
       - oxc-transform-react
       - vite
 
-  '@sharadox/web-library@0.11.1': {}
+  '@sharadox/web-library@0.12.1-development.75': {}
 
   '@shikijs/engine-oniguruma@3.23.0':
     dependencies:

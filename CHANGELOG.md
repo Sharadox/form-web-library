@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/form-web-library`, newest first.
 
+## 0.10.1
+
+Uses the newest development builds (web-library 0.12.1-development.75 and the libraries below it), so the Luis Pires Decor sites install one copy of each.
+
 ## 0.10.0
 
 Actions named by their verb. Renamed: contact-action → contact-send (createContactAction → createContactSend, ContactActionOptions → ContactSendOptions), form-protection → form-protect (protectFormSubmissions → protectForms, FormProtectionOptions → FormProtectOptions), bot-identification → bot-identify (BotIdentificationOptions → BotIdentifyOptions), parse-contact → contact-parse. The old contact-action, form-protection and bot-identification paths stay as deprecated aliases until nothing imports them.
