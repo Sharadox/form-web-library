@@ -1,7 +1,7 @@
 import { isLikelyBot } from "@sharadox/form-web-library/bot-check";
 import { isEmail, isPhone } from "@sharadox/form-web-library/contact-check";
 import { readField } from "@sharadox/form-web-library/field";
-import type { ParseContactOptions, ParsedContact } from "@sharadox/form-web-library/parse-contact/type";
+import type { ParseContactOptions, ParsedContact } from "@sharadox/form-web-library/contact-parse/type";
 
 /**
  * Reads and validates a contact form (`name`, `email`, `phone`, `company`, `message`, `locale`, checkbox choices and

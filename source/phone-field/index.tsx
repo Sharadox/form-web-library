@@ -1,6 +1,7 @@
 "use client";
 import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon } from "@sharadox/icon-web-library/icon";
+import { regionalTag } from "@sharadox/internationalization-web-library/language-tag";
 import { CALLING_CODES, type CallingCountry } from "@sharadox/form-web-library/calling-code";
 import { fullPhone, readPhone } from "@sharadox/form-web-library/phone-number";
 import styles from "./index.module.css";
@@ -48,14 +49,16 @@ export function PhoneField({
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLUListElement>(null);
   const id = useId();
-  const names = useMemo(() => new Intl.DisplayNames([locale], { type: "region" }), [locale]);
+  // Countries are named with the language's region (a bare "pt" is pt-PT, "en" en-US), never Intl's own default.
+  const language = regionalTag(locale);
+  const names = useMemo(() => new Intl.DisplayNames([language], { type: "region" }), [language]);
   // Every country by name in the page's language, the default one first.
   const sorted = useMemo(
     () =>
       [...COUNTRIES].sort((a, b) =>
-        a === defaultCountry ? -1 : b === defaultCountry ? 1 : names.of(a)!.localeCompare(names.of(b)!, locale),
+        a === defaultCountry ? -1 : b === defaultCountry ? 1 : names.of(a)!.localeCompare(names.of(b)!, language),
       ),
-    [names, locale, defaultCountry],
+    [names, language, defaultCountry],
   );
   const wanted = query.trim().toLowerCase().replace(/^\+/, "");
   const shown = wanted

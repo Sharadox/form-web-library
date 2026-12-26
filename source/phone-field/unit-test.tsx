@@ -54,6 +54,9 @@ test("the list has every country by name in the page's language, the default fir
   expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Portugal+351"]);
   fireEvent.change(search, { target: { value: "es" } });
   expect(screen.getAllByRole("option").map((option) => option.textContent)).toContain("Espanha+34");
+  // A bare "pt" names countries the European Portuguese way (pt-PT), not the Brazilian one.
+  fireEvent.change(search, { target: { value: "+98" } });
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Irão+98"]);
   fireEvent.change(search, { target: { value: "nothing like it" } });
   expect(screen.queryAllByRole("option")).toHaveLength(0);
   expect(search.getAttribute("aria-activedescendant")).toBeNull();
