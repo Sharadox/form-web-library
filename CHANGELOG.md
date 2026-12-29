@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/form-web-library`, newest first.
 
+## 0.10.2
+
+icon-web-library moved to ^0.10.0, the range every other Sharadox library uses, so a site installs one copy of it.
+
 ## 0.10.1
 
 Uses the newest development builds (web-library 0.12.1-development.75 and the libraries below it), so the Luis Pires Decor sites install one copy of each.
