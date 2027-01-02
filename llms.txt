@@ -1,19 +1,214 @@
 # @sharadox/form-web-library
 
-> Forms: a phone field with country flags and calling codes (React), and on the server bot checks, rate limit and a contact action emailing via @sharadox/email-web-library.
+> Forms: a phone field with every country's flag and calling code, Vercel BotID for form submissions, and on the server field reading, BotID, honeypot and fill-time bot checks, rate limiting and a contact form action that emails messages with the visitor as reply-to.
 
-- /contact-problem: contactProblems({ name, email, phone }) → ("name" | "reach" | "email" | "phone")[]: a name and a valid way to reply, same rules on page and server
-- /choice-request: requestChoices(event, choices) and useChoiceRequests(event, onRequest): a button elsewhere on the page asks the form to tick choices
-- /bot-field: <BotFields honeypotField? startedAtField? honeypotLabel? />: the hidden honeypot and fill-time fields isLikelyBot reads
-- /contact-send: createContactSend({ to (company address: the email goes to it and the visitor; Reply-To), company (sender name unless senderName?; sign-off "Best regards, Company."), senderAddress? (EMAIL_SENDER_ADDRESS), logo?/darkLogo?: () => Promise<{ content, contentType, filename }> (cid:logo black with white outline, cid:logo-dark white), design? EmailDesign (default plainDesign(company)), choices?: { key: label | { [locale]: label } }, reach? = email | email-or-phone, requireMessage? = true, minimumMessageLength? = 1, requireChoice? = false, fields?: { name: label | { [locale]: label } }, labels?: { [locale]: Partial<ContactLabels> } (over CONTACT_LABELS en/pt), rateLimit? = 5/hour per address, dailyMaximum? = 50/day, identifier? = uuidVersion7, isUnwantedBot? = Vercel BotID Basic, readConfiguration?, createSender?, reportError? }) → (form, ip) => { status }. ONE email to [visitor (if email), to], Reply-To: to (visitor replies reach the company; company replies-all reach the visitor; one thread). Subject "<contact> · Name (Organization) · <UUIDv7>" in the visitor's form language. Body: logo, CONTACT eyebrow, "Thank you, Name.", 2 paragraphs, rows Name / Organization / Email / Phone / site fields / Needs (dotted list) / Message (line breaks kept) / Conversation identifier, "Best regards," + bold company. Phone-only visitor: only the company gets it. Honeypot/fill-time bots get a fake "sent"; what BotID calls a bot gets "failed" before rate limits (nothing sent); a failing BotID check: "failed" + reportError.
-- Form fields: name, email, phone (valid: + digits spaces ().- with ≥7 digits), company, message, extra fields, locale, started-at, page (location.href at sending), website (honeypot), need (checkboxes).
-- /form-protect (browser): protectForms(paths, { onVercel? = Boolean(NEXT_PUBLIC_VERCEL_ENV), initialize? = initBotId }) → initBotId({ protect: paths as POST }); call in src/instrumentation-client.ts with every page path that has the form (server actions POST to the page's path; `*` wildcard). Required, or BotID calls every submission a bot. No withBotId needed. Basic only, never Deep Analysis (paid).
-- /bot-identify (server): isUnwantedBot({ onVercel? = VERCEL === "1", allowVerifiedBots? = true, check? = checkBotId }) → Promise<boolean>; off Vercel always false; check errors propagate
-- /contact-parse: parseContact(form, { choices, choiceField='need', reach, requireMessage, minimumMessageLength, requireChoice, fields, now }) → value { name, email, phone, company, message, locale, choices, fields }
-- /contact-check isEmail(text), isPhone(text) (browser-safe, same rules as the server); /bot-check isLikelyBot; /rate-limit createRateLimiter({ window, maximum }); /field readField(form, name, max)
-- Env: EMAIL_SERVER_HOST/PORT/USERNAME/PASSWORD, EMAIL_SENDER_ADDRESS (communications@web.<domain>, every automated email). License: Sharadox Open Source License 0.3.0
-- phone-field (client, React): PhoneField({ name, locale, defaultCountry?="PT", labels?={country,search}, inputProps?, className?, inputClassName? }); flag+calling-code button opens searchable listbox (Intl.DisplayNames names, default country first, arrows/Enter/Escape, outside press closes); number box digits only (max 15), "+"/"00" paste picks country; hidden input `name` = "+<code> <digits>" or ""; CSS vars --phone-field-line/-accent/-surface/-popover/-radius/-gap; flags lazy-loaded from @sharadox/icon-web-library/flag
-- calling-code: CALLING_CODES (ISO alpha-2 → digits, 245 countries, from libphonenumber metadata, Apache 2.0), MAIN_CALLING_COUNTRY (shared code → main country), type CallingCountry
-- phone-number: readPhone(text, current) → { country, digits }; fullPhone(country, digits) → "+351 912345678" | ""
-- Deprecated aliases (until nothing imports them): /contact-action (createContactAction, ContactActionOptions) = /contact-send; /form-protection (protectFormSubmissions, FormProtectionOptions) = /form-protect; /bot-identification (isUnwantedBot, BotIdentificationOptions) = /bot-identify
-- Changes by version: CHANGELOG.md (in the package)
+Full documentation: https://sharadox.com/en/documentation/form-web-library
+
+Forms, written once for every site.
+
+In the browser:
+
+- **Bot protection for form submissions (`form-protect`):** starts Vercel BotID for the requests a form sends (a server action posts to its page's path), so the server can tell people from bots without a puzzle. Pages stay open to everyone, search engines and AI crawlers included.
+- **A phone field (`phone-field`):** a button with the country's flag and calling code opens a searchable list of every country, named in the page's language, and the number box beside it takes digits only. Pasting "+44…" or "0044…" picks the country. The form receives one field with "+351 912345678". Its colors come from the text and the `--phone-field-*` variables (`-line`, `-accent`, `-surface`, `-popover`, `-radius`, `-gap`). Flags come from `@sharadox/icon-web-library` and load on their own, after the field.
+
+On the server:
+
+- **Field reading:** trimmed and capped in length.
+- **Bot checks:** Vercel BotID's free Basic check (`bot-identify`; verified bots, agents acting for someone, get through), a hidden honeypot field, and a minimum time to fill the form.
+- **Rate limiting:** a sliding window per key.
+- **A contact form action:** it validates, fakes success for bots caught by the honeypot or the fill time, refuses what BotID calls a bot like a failed sending (nothing sent, nothing counted; a person it got wrong still sees the company's address), limits each address and everyone together per day (50 emails by default, `dailyMaximum`, so a flood from many addresses can't run up the email bill), and emails the message in text and HTML with the visitor as reply-to, through `@sharadox/email-web-library`.
+- **Options per site:**
+  - accept a phone instead of an email (`reach: "email-or-phone"`)
+  - make the message optional (`requireMessage: false`) or ask for a longer one (`minimumMessageLength`)
+  - require at least one choice (`requireChoice: true`)
+  - add single-line fields (`fields: { place: "Home" }`)
+  - write the email in the inbox's language (`labels`)
+
+```tsx
+<PhoneField
+  name="phone"
+  locale="pt"
+  defaultCountry="PT"
+  labels={{ country: "País", search: "Procurar" }}
+  inputProps={{ id: "phone", "aria-describedby": "phone-error" }}
+  inputClassName={styles.input}
+/>
+```
+
+Also: `calling-code` (`CALLING_CODES` by country, `MAIN_CALLING_COUNTRY` for shared codes) and `phone-number` (`readPhone(text, country)`, `fullPhone(country, digits)`).
+
+## Use
+
+```ts
+// the site's library
+export const sendContactForm = createContactSend({
+  to: "contact@example.com", // the email goes here and to the visitor; replies come here
+  company: "Example", // from "Example", signed "Best regards, Example."
+  choices: { website: "Website", logo: "Logo", other: "Others" },
+  logo: async () => ({ content: await readFile(LOGO), contentType: "image/png", filename: "logo.png" }),
+  darkLogo: async () => ({ content: await readFile(LOGO_DARK), contentType: "image/png", filename: "logo-dark.png" }), // white, for dark themes
+  design: EXAMPLE_EMAIL, // the company's EmailDesign (email-web-library): name, logo size, wordmark, signature
+});
+```
+
+The form sends one email, to both the visitor and the company, so they share one conversation. It comes from the
+company by name, from the sending address (`EMAIL_SENDER_ADDRESS`: `communications@web.<domain>`, the address of every automated email), with replies set to go to the company: replying,
+the visitor reaches the company, and replying to all, the company reaches the visitor (the sending address never
+appears). The subject is "Contact · Ana (Café) · <conversation identifier>", a UUID version 7. The email thanks the
+visitor by name, says the company will answer within a working day and that replying adds to the conversation, lists
+every detail they gave (name, organization, email, phone, the site's fields, their needs one per line, their message
+keeping its lines) and the conversation's identifier, and signs off with the company's name, all in the language the
+visitor used the form in (English and Portuguese built in, `labels` for more). A visitor who left only a phone isn't
+sent anything; the company still is. The email is laid out by email-web-library's `emailLayout`, which a site also
+uses for any other email it sends.
+
+```ts
+// the application's server action
+"use server";
+export async function sendContact(_: ContactState, form: FormData) {
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  return sendContactForm(form, ip);
+}
+```
+
+Protect the form's submissions in the site's `src/instrumentation-client.ts`, one path for each page that has the form
+(the server action posts to the page it runs on). Without it, BotID calls every submission a bot. It works on Vercel
+only (a local or continuous integration `next start` skips BotID on both sides), needs no Next.js configuration
+wrapper (Vercel routes BotID's requests itself), and uses Basic only: never turn on Deep Analysis, which is paid.
+
+```ts
+// src/instrumentation-client.ts
+import { protectForms } from "@sharadox/form-web-library/form-protect";
+
+protectForms(["/en", "/pt"]); // the pages with the contact form
+```
+
+The form sends these fields:
+
+- **text:** `name`, `email`, `phone`, `company`, `message`, plus any `fields` the site adds
+- **hidden:** `locale`, `started-at` (`Date.now()` when the visitor started) and `page` (`location.href` when sending; shown only when it's on the site's domain)
+- **checkboxes:** `need`
+- **honeypot:** `website`, kept off screen
+
+The email server comes from `EMAIL_SERVER_*` and `EMAIL_SENDER_ADDRESS`.
+
+## Install
+
+```sh
+pnpm add @sharadox/form-web-library
+```
+
+## API
+
+Each export in a line: its signature and the first sentence of its JSDoc. Its properties, examples and the rest of its words: https://sharadox.com/en/documentation/form-web-library.
+
+### `@sharadox/form-web-library/bot-check`
+
+- `isLikelyBot(form: FormData, properties?: BotCheckOptions): boolean`: Whether a form submission looks automated: the honeypot is filled, or it was submitted faster than people can.
+- `interface BotCheckOptions`
+
+### `@sharadox/form-web-library/bot-field`
+
+- `BotFields(properties: BotFieldsProperties): Element`: The two hidden fields `isLikelyBot` reads: a honeypot people never see, and the moment the form appeared (forms sent faster than a person can type are refused).
+- `interface BotFieldsProperties`
+
+### `@sharadox/form-web-library/bot-identification`
+
+- `other isUnwantedBot`: The old path of `bot-identify`, kept while other repositories still import it; it goes once nothing imports it.
+- `other BotVerdict`
+- `type BotIdentificationOptions = BotIdentifyOptions` (deprecated: Use `BotIdentifyOptions` from `@sharadox/form-web-library/bot-identify/type`.)
+
+### `@sharadox/form-web-library/bot-identify`
+
+- `isUnwantedBot(properties?: BotIdentifyOptions): Promise<boolean>`: Whether the current request comes from a bot that shouldn't get through, according to Vercel BotID (its free Basic check, never Deep Analysis).
+- `interface BotVerdict`: What BotID says about a request: botid/server's `checkBotId()` answer, the parts read here.
+- `interface BotIdentifyOptions`
+
+### `@sharadox/form-web-library/calling-code`
+
+- `CALLING_CODES: { AC; AD; AE; AF; AG; AI; AL; AM; … 237 more }`: Every country's international calling code (digits after the "+"), by ISO 3166-1 alpha-2 code.
+- `type CallingCountry = keyof typeof CALLING_CODES`: A country that has a calling code.
+- `MAIN_CALLING_COUNTRY: Readonly<Record<string, CallingCountry>>`: For a calling code several countries share, the one it belongs to first (1 is the United States).
+
+### `@sharadox/form-web-library/choice-request`
+
+- `requestChoices(event: string, choices: readonly Key[]): void`: Asks a form on the page to tick some choices (those already ticked stay ticked), for buttons that lead to the form, such as a service card's.
+- `useChoiceRequests(event: string, onRequest: (choices: readonly Key[]) => void): void`: The form's side: calls `onRequest` with the choices each request asks for, while the form is on the page.
+
+### `@sharadox/form-web-library/contact-action`
+
+- `other CONTACT_LABELS`
+- `other ENGLISH_LABELS`
+- `other PORTUGUESE_LABELS`
+- `other plainDesign`
+- `other textIn`
+- `createContactAction: (__namedParameters: ContactSendOptions) => (form: FormData, ip: string) => Promise<ContactState>` (deprecated: Use `createContactSend` from `@sharadox/form-web-library/contact-send`.)
+- `other ContactLabels`
+- `other ContactState`
+- `other ContactText`
+- `other EmailLogo`
+- `type ContactActionOptions = ContactSendOptions` (deprecated: Use `ContactSendOptions` from `@sharadox/form-web-library/contact-send/type`.)
+
+### `@sharadox/form-web-library/contact-check`
+
+- `isEmail(text: string): boolean`: Whether text looks like an email address.
+- `isPhone(text: string): boolean`: Whether text looks like a phone number: digits with spaces, brackets, dots or dashes, an optional leading +, and at least seven digits.
+
+### `@sharadox/form-web-library/contact-parse`
+
+- `parseContact(form: FormData, properties?: ParseContactOptions): ParsedContact`: Reads and validates a contact form (`name`, `email`, `phone`, `company`, `message`, `locale`, checkbox choices and any extra `fields`), and flags likely bots (honeypot filled or submitted too fast).
+- `interface ContactMessage`: A validated contact form submission.
+- `type ParsedContact = { kind: "bot" } | { kind: "invalid" } | { kind: "valid"; value: ContactMessage }`
+- `type ContactReach = "email" | "email-or-phone"`: How the visitor must leave a way to answer them: an email, or at least one of email and phone.
+- `interface ParseContactOptions`
+
+### `@sharadox/form-web-library/contact-problem`
+
+- `contactProblems(properties: { name: string; email: string; phone: string }): ContactProblem[]`: What a form's contact details still lack, by the same rules on the page and on the server: a name, and a way to reply (an email, a phone or both), each valid when given.
+- `type ContactProblem = "name" | "reach" | "email" | "phone"`: What's wrong with a form's contact details: no name, no way to reply, or an email or phone that isn't valid.
+
+### `@sharadox/form-web-library/contact-send`
+
+- `ENGLISH_LABELS: ContactLabels`: The email's words in English.
+- `PORTUGUESE_LABELS: ContactLabels`: The email's words in Portuguese.
+- `CONTACT_LABELS: Readonly<Record<string, ContactLabels>>`: The built-in words, by language.
+- `textIn(text: ContactText, locale: string): string`: Words in the given language: the text itself, its translation, the English one, or the first there is.
+- `plainDesign(company: string): EmailDesign`: The logo (when the site gives one) and the company's name beside it, when the site gives no design of its own.
+- `createContactSend(properties: ContactSendOptions): (form: FormData, ip: string) => Promise<ContactState>`: Builds the work of a contact form's server action: checks for bots (the honeypot and fill time get a fake success; what Vercel BotID calls a bot, a refusal like a failed sending, with nothing sent), validates, limits each address and everyone together per day (`dailyMaximum`, so a flood can't run up the email bill), then sends one email to both the visitor and the company (`to`), so they share one conversation: replying, the visitor reaches the company; replying to all, the company reaches the visitor (the sending address is never in the way: replies go to `to`).
+- `interface ContactState`: What the form shows after a submission.
+- `type ContactText = string | Readonly<Record<string, string>>`: Words the email shows in one language, or in each language by code (`{ en: "Home", pt: "Casa" }`).
+- `interface ContactLabels`: The email's words around the visitor's answers, in one language.
+- `interface EmailLogo`: The company's logo at the top of every email: a square image (PNG), sent inside the email.
+- `interface ContactSendOptions`
+
+### `@sharadox/form-web-library/field`
+
+- `readField(form: FormData, name: string, maximumLength: number): string`: A text field from submitted form data, trimmed and cut to `maximumLength` characters ("" when missing).
+
+### `@sharadox/form-web-library/form-protect`
+
+- `protectForms(paths: readonly string[], properties?: FormProtectOptions): void`: Starts Vercel BotID in the browser for the form submissions to the given paths: a server action posts to the path of the page it runs on, so give each page that has a form (`*` matches anything, `/` included).
+- `interface ProtectedRequest`: One request BotID's browser script vouches for: botid/client/core's `initBotId` entry.
+- `interface FormProtectOptions`
+
+### `@sharadox/form-web-library/form-protection`
+
+- `protectFormSubmissions: (paths: readonly string[], __namedParameters: FormProtectOptions) => void` (deprecated: Use `protectForms` from `@sharadox/form-web-library/form-protect`.)
+- `other ProtectedRequest`
+- `type FormProtectionOptions = FormProtectOptions` (deprecated: Use `FormProtectOptions` from `@sharadox/form-web-library/form-protect/type`.)
+
+### `@sharadox/form-web-library/phone-field`
+
+- `PhoneField(properties: PhoneFieldProperties): Element`: A phone number with its country: a button with the country's flag and calling code opens a searchable list of every country (names in the page's language), and beside it a box that takes digits only.
+- `interface PhoneFieldProperties`
+
+### `@sharadox/form-web-library/phone-number`
+
+- `readPhone(text: string, current: "AC" | "AD" | "AE" | "AF" | "AG" | "AI" | "AL" | "AM" | "AO" | "AR" | "AS" | "AT" | "AU" | "AW" | "AX" | "AZ" | "BA" | "BB" | "BD" | "BE" | "BF" | "BG" | "BH" |…): { country; digits }`: Splits what someone typed or pasted into a phone field.
+- `fullPhone(country: "AC" | "AD" | "AE" | "AF" | "AG" | "AI" | "AL" | "AM" | "AO" | "AR" | "AS" | "AT" | "AU" | "AW" | "AX" | "AZ" | "BA" | "BB" | "BD" | "BE" | "BF" | "BG" | "BH" |…, digits: string): string`: The full number to send: "+<calling code> <digits>", or nothing without digits.
+
+### `@sharadox/form-web-library/rate-limit`
+
+- `createRateLimiter(properties: RateLimitOptions): RateLimiter`: In-memory sliding-window rate limiter.
+- `interface RateLimitOptions`
+- `type RateLimiter = (key: string, now?: number) => boolean`: Records a hit for a key; returns false when the key is over its limit.
