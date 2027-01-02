@@ -1,0 +1,1290 @@
+{
+  "name": "@sharadox/form-web-library",
+  "description": "Forms: a phone field with every country's flag and calling code, Vercel BotID for form submissions, and on the server field reading, BotID, honeypot and fill-time bot checks, rate limiting and a contact form action that emails messages with the visitor as reply-to.",
+  "homepage": "https://sharadox.com/en/documentation/form-web-library",
+  "install": "pnpm add @sharadox/form-web-library",
+  "guide": "Forms, written once for every site.\n\nIn the browser:\n\n- **Bot protection for form submissions (`form-protect`):** starts Vercel BotID for the requests a form sends (a server action posts to its page's path), so the server can tell people from bots without a puzzle. Pages stay open to everyone, search engines and AI crawlers included.\n- **A phone field (`phone-field`):** a button with the country's flag and calling code opens a searchable list of every country, named in the page's language, and the number box beside it takes digits only. Pasting \"+44…\" or \"0044…\" picks the country. The form receives one field with \"+351 912345678\". Its colors come from the text and the `--phone-field-*` variables (`-line`, `-accent`, `-surface`, `-popover`, `-radius`, `-gap`). Flags come from `@sharadox/icon-web-library` and load on their own, after the field.\n\nOn the server:\n\n- **Field reading:** trimmed and capped in length.\n- **Bot checks:** Vercel BotID's free Basic check (`bot-identify`; verified bots, agents acting for someone, get through), a hidden honeypot field, and a minimum time to fill the form.\n- **Rate limiting:** a sliding window per key.\n- **A contact form action:** it validates, fakes success for bots caught by the honeypot or the fill time, refuses what BotID calls a bot like a failed sending (nothing sent, nothing counted; a person it got wrong still sees the company's address), limits each address and everyone together per day (50 emails by default, `dailyMaximum`, so a flood from many addresses can't run up the email bill), and emails the message in text and HTML with the visitor as reply-to, through `@sharadox/email-web-library`.\n- **Options per site:**\n  - accept a phone instead of an email (`reach: \"email-or-phone\"`)\n  - make the message optional (`requireMessage: false`) or ask for a longer one (`minimumMessageLength`)\n  - require at least one choice (`requireChoice: true`)\n  - add single-line fields (`fields: { place: \"Home\" }`)\n  - write the email in the inbox's language (`labels`)\n\n```tsx\n<PhoneField\n  name=\"phone\"\n  locale=\"pt\"\n  defaultCountry=\"PT\"\n  labels={{ country: \"País\", search: \"Procurar\" }}\n  inputProps={{ id: \"phone\", \"aria-describedby\": \"phone-error\" }}\n  inputClassName={styles.input}\n/>\n```\n\nAlso: `calling-code` (`CALLING_CODES` by country, `MAIN_CALLING_COUNTRY` for shared codes) and `phone-number` (`readPhone(text, country)`, `fullPhone(country, digits)`).\n\n## Use\n\n```ts\n// the site's library\nexport const sendContactForm = createContactSend({\n  to: \"contact@example.com\", // the email goes here and to the visitor; replies come here\n  company: \"Example\", // from \"Example\", signed \"Best regards, Example.\"\n  choices: { website: \"Website\", logo: \"Logo\", other: \"Others\" },\n  logo: async () => ({ content: await readFile(LOGO), contentType: \"image/png\", filename: \"logo.png\" }),\n  darkLogo: async () => ({ content: await readFile(LOGO_DARK), contentType: \"image/png\", filename: \"logo-dark.png\" }), // white, for dark themes\n  design: EXAMPLE_EMAIL, // the company's EmailDesign (email-web-library): name, logo size, wordmark, signature\n});\n```\n\nThe form sends one email, to both the visitor and the company, so they share one conversation. It comes from the\ncompany by name, from the sending address (`EMAIL_SENDER_ADDRESS`: `communications@web.<domain>`, the address of every automated email), with replies set to go to the company: replying,\nthe visitor reaches the company, and replying to all, the company reaches the visitor (the sending address never\nappears). The subject is \"Contact · Ana (Café) · <conversation identifier>\", a UUID version 7. The email thanks the\nvisitor by name, says the company will answer within a working day and that replying adds to the conversation, lists\nevery detail they gave (name, organization, email, phone, the site's fields, their needs one per line, their message\nkeeping its lines) and the conversation's identifier, and signs off with the company's name, all in the language the\nvisitor used the form in (English and Portuguese built in, `labels` for more). A visitor who left only a phone isn't\nsent anything; the company still is. The email is laid out by email-web-library's `emailLayout`, which a site also\nuses for any other email it sends.\n\n```ts\n// the application's server action\n\"use server\";\nexport async function sendContact(_: ContactState, form: FormData) {\n  const ip = (await headers()).get(\"x-forwarded-for\")?.split(\",\")[0]?.trim() ?? \"unknown\";\n  return sendContactForm(form, ip);\n}\n```\n\nProtect the form's submissions in the site's `src/instrumentation-client.ts`, one path for each page that has the form\n(the server action posts to the page it runs on). Without it, BotID calls every submission a bot. It works on Vercel\nonly (a local or continuous integration `next start` skips BotID on both sides), needs no Next.js configuration\nwrapper (Vercel routes BotID's requests itself), and uses Basic only: never turn on Deep Analysis, which is paid.\n\n```ts\n// src/instrumentation-client.ts\nimport { protectForms } from \"@sharadox/form-web-library/form-protect\";\n\nprotectForms([\"/en\", \"/pt\"]); // the pages with the contact form\n```\n\nThe form sends these fields:\n\n- **text:** `name`, `email`, `phone`, `company`, `message`, plus any `fields` the site adds\n- **hidden:** `locale`, `started-at` (`Date.now()` when the visitor started) and `page` (`location.href` when sending; shown only when it's on the site's domain)\n- **checkboxes:** `need`\n- **honeypot:** `website`, kept off screen\n\nThe email server comes from `EMAIL_SERVER_*` and `EMAIL_SENDER_ADDRESS`.",
+  "modules": [
+    {
+      "name": "bot-check",
+      "summary": "",
+      "exports": [
+        {
+          "name": "isLikelyBot",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/bot-check",
+          "signatures": ["isLikelyBot(form: FormData, properties?: BotCheckOptions): boolean"],
+          "summary": "Whether a form submission looks automated: the honeypot is filled, or it was submitted faster than people can.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "BotCheckOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/bot-check/type",
+          "signatures": ["interface BotCheckOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "honeypotField",
+              "type": "string",
+              "optional": true,
+              "summary": "A field hidden from people; anything typed in it was typed by a bot. Defaults to \"website\".",
+              "default": ""
+            },
+            {
+              "name": "startedAtField",
+              "type": "string",
+              "optional": true,
+              "summary": "A hidden field holding when the visitor started filling the form (milliseconds). Defaults to \"started-at\".",
+              "default": ""
+            },
+            {
+              "name": "minimumFillTime",
+              "type": "number",
+              "optional": true,
+              "summary": "People take longer than this to fill a form, in milliseconds. Defaults to 2500.",
+              "default": ""
+            },
+            {
+              "name": "now",
+              "type": "number",
+              "optional": true,
+              "summary": "Defaults to now.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "bot-field",
+      "summary": "",
+      "exports": [
+        {
+          "name": "BotFields",
+          "kind": "component",
+          "import": "@sharadox/form-web-library/bot-field",
+          "signatures": ["BotFields(properties: BotFieldsProperties): Element"],
+          "summary": "The two hidden fields `isLikelyBot` reads: a honeypot people never see, and the moment the form appeared (forms\nsent faster than a person can type are refused). Put it inside the form; field names match `isLikelyBot`'s\ndefaults.",
+          "examples": ["<form action={send}><BotFields />…</form>"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "BotFieldsProperties",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/bot-field/type",
+          "signatures": ["interface BotFieldsProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "honeypotField",
+              "type": "string",
+              "optional": true,
+              "summary": "The honeypot's field name: people never fill it (it's out of sight), robots do. `website` by default.",
+              "default": ""
+            },
+            {
+              "name": "startedAtField",
+              "type": "string",
+              "optional": true,
+              "summary": "The field that records when the form appeared. `started-at` by default.",
+              "default": ""
+            },
+            {
+              "name": "honeypotLabel",
+              "type": "string",
+              "optional": true,
+              "summary": "The honeypot's visible label, read only by robots.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "bot-identification",
+      "summary": "",
+      "exports": [
+        {
+          "name": "isUnwantedBot",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/bot-identification",
+          "signatures": ["other isUnwantedBot"],
+          "summary": "The old path of `bot-identify`, kept while other repositories still import it; it goes once nothing imports it.",
+          "examples": [
+            "// before: import { isUnwantedBot } from \"@sharadox/form-web-library/bot-identification\";\nimport { isUnwantedBot } from \"@sharadox/form-web-library/bot-identify\";"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "BotVerdict",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/bot-identification/type",
+          "signatures": ["other BotVerdict"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "BotIdentificationOptions",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/bot-identification/type",
+          "signatures": ["type BotIdentificationOptions = BotIdentifyOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": "Use `BotIdentifyOptions` from `@sharadox/form-web-library/bot-identify/type`."
+        }
+      ]
+    },
+    {
+      "name": "bot-identify",
+      "summary": "",
+      "exports": [
+        {
+          "name": "isUnwantedBot",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/bot-identify",
+          "signatures": ["isUnwantedBot(properties?: BotIdentifyOptions): Promise<boolean>"],
+          "summary": "Whether the current request comes from a bot that shouldn't get through, according to Vercel BotID (its free Basic\ncheck, never Deep Analysis). Call it on the server, inside the request (a server action or route handler) whose path\nthe page protects with `protectForms`. Verified bots get through by default: agents acting for someone,\nsigned by their operators. Off Vercel it says no without asking; a failing check throws, for the caller to refuse.",
+          "examples": ["if (await isUnwantedBot()) return { status: \"failed\" };"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "BotVerdict",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/bot-identify/type",
+          "signatures": ["interface BotVerdict"],
+          "summary": "What BotID says about a request: botid/server's `checkBotId()` answer, the parts read here.",
+          "examples": [],
+          "members": [
+            {
+              "name": "isBot",
+              "type": "boolean",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "isVerifiedBot",
+              "type": "boolean",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "BotIdentifyOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/bot-identify/type",
+          "signatures": ["interface BotIdentifyOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "onVercel",
+              "type": "boolean",
+              "optional": true,
+              "summary": "Whether the code runs on Vercel, where BotID works; `VERCEL` is \"1\" there. Elsewhere (a local or continuous\nintegration `next start`) there is no BotID to ask, so nothing is called a bot.",
+              "default": ""
+            },
+            {
+              "name": "allowVerifiedBots",
+              "type": "boolean",
+              "optional": true,
+              "summary": "Lets verified bots (agents acting for someone, signed by their operators) through; true by default.",
+              "default": ""
+            },
+            {
+              "name": "check",
+              "type": "() => Promise<BotVerdict>",
+              "optional": true,
+              "summary": "Asks BotID about the current request; botid/server's `checkBotId` (Basic, free) by default.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "calling-code",
+      "summary": "",
+      "exports": [
+        {
+          "name": "CALLING_CODES",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/calling-code",
+          "signatures": ["CALLING_CODES: { AC; AD; AE; AF; AG; AI; AL; AM; … 237 more }"],
+          "summary": "Every country's international calling code (digits after the \"+\"), by ISO 3166-1 alpha-2 code. Countries sharing\na code (the United States, Canada and the Caribbean share 1) each have it. From libphonenumber's metadata (Apache\n2.0, see LICENSE.md).",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "CallingCountry",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/calling-code",
+          "signatures": ["type CallingCountry = keyof typeof CALLING_CODES"],
+          "summary": "A country that has a calling code.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "MAIN_CALLING_COUNTRY",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/calling-code",
+          "signatures": ["MAIN_CALLING_COUNTRY: Readonly<Record<string, CallingCountry>>"],
+          "summary": "For a calling code several countries share, the one it belongs to first (1 is the United States).",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "choice-request",
+      "summary": "",
+      "exports": [
+        {
+          "name": "requestChoices",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/choice-request",
+          "signatures": ["requestChoices(event: string, choices: readonly Key[]): void"],
+          "summary": "Asks a form on the page to tick some choices (those already ticked stay ticked), for buttons that lead to the form,\nsuch as a service card's. `event` names the form's channel, for example \"site:contact-choice\".",
+          "examples": ["requestChoices(\"sharadox:contact-need\", [\"website\"]);"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "useChoiceRequests",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/choice-request",
+          "signatures": ["useChoiceRequests(event: string, onRequest: (choices: readonly Key[]) => void): void"],
+          "summary": "The form's side: calls `onRequest` with the choices each request asks for, while the form is on the page.",
+          "examples": [
+            "useChoiceRequests(\"sharadox:contact-need\", (choices) => setTicked((ticked) => new Set([...ticked, ...choices])));"
+          ],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "contact-action",
+      "summary": "",
+      "exports": [
+        {
+          "name": "CONTACT_LABELS",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": ["other CONTACT_LABELS"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ENGLISH_LABELS",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": ["other ENGLISH_LABELS"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PORTUGUESE_LABELS",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": ["other PORTUGUESE_LABELS"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "plainDesign",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": ["other plainDesign"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "textIn",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": ["other textIn"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "createContactAction",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/contact-action",
+          "signatures": [
+            "createContactAction: (__namedParameters: ContactSendOptions) => (form: FormData, ip: string) => Promise<ContactState>"
+          ],
+          "summary": "",
+          "examples": ["const send = createContactSend({ to: \"contact@sharadox.com\", company: \"Sharadox\" });"],
+          "members": [],
+          "deprecated": "Use `createContactSend` from `@sharadox/form-web-library/contact-send`."
+        },
+        {
+          "name": "ContactLabels",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action/type",
+          "signatures": ["other ContactLabels"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactState",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action/type",
+          "signatures": ["other ContactState"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactText",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action/type",
+          "signatures": ["other ContactText"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "EmailLogo",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/contact-action/type",
+          "signatures": ["other EmailLogo"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactActionOptions",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/contact-action/type",
+          "signatures": ["type ContactActionOptions = ContactSendOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": "Use `ContactSendOptions` from `@sharadox/form-web-library/contact-send/type`."
+        }
+      ]
+    },
+    {
+      "name": "contact-check",
+      "summary": "",
+      "exports": [
+        {
+          "name": "isEmail",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-check",
+          "signatures": ["isEmail(text: string): boolean"],
+          "summary": "Whether text looks like an email address. Safe in the browser, so forms can check before sending what the server\nchecks again.",
+          "examples": ["isEmail(\"ana@example.com\"); // true"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "isPhone",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-check",
+          "signatures": ["isPhone(text: string): boolean"],
+          "summary": "Whether text looks like a phone number: digits with spaces, brackets, dots or dashes, an optional leading +, and at\nleast seven digits. Safe in the browser.",
+          "examples": ["isPhone(\"+351 912 345 678\"); // true"],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "contact-parse",
+      "summary": "",
+      "exports": [
+        {
+          "name": "parseContact",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-parse",
+          "signatures": ["parseContact(form: FormData, properties?: ParseContactOptions): ParsedContact"],
+          "summary": "Reads and validates a contact form (`name`, `email`, `phone`, `company`, `message`, `locale`, checkbox choices and\nany extra `fields`), and flags likely bots (honeypot filled or submitted too fast). Fields are trimmed and capped in\nlength. By default an email and a message are required; `reach: \"email-or-phone\"` accepts either way of answering,\n`requireMessage: false` an empty message, `minimumMessageLength` asks for a longer one and `requireChoice` for at\nleast one choice.",
+          "examples": [
+            "const parsed = parseContact(form, { choices: [\"website\", \"logo\", \"other\"] });\nif (parsed.kind === \"valid\") console.log(parsed.value.choices);"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactMessage",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-parse/type",
+          "signatures": ["interface ContactMessage"],
+          "summary": "A validated contact form submission.",
+          "examples": [],
+          "members": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "optional": false,
+              "summary": "\"\" when not given (allowed when `reach` is \"email-or-phone\" and a phone is given).",
+              "default": ""
+            },
+            {
+              "name": "phone",
+              "type": "string",
+              "optional": false,
+              "summary": "\"\" when not given.",
+              "default": ""
+            },
+            {
+              "name": "company",
+              "type": "string",
+              "optional": false,
+              "summary": "Optional; \"\" when not given.",
+              "default": ""
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "summary": "\"\" when not given (allowed when `requireMessage` is false).",
+              "default": ""
+            },
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": false,
+              "summary": "The page's locale, sent in a hidden field.",
+              "default": ""
+            },
+            {
+              "name": "choices",
+              "type": "string[]",
+              "optional": false,
+              "summary": "The ticked choices (for example \"what do you need?\"), only from the allowed list.",
+              "default": ""
+            },
+            {
+              "name": "fields",
+              "type": "Record<string, string>",
+              "optional": false,
+              "summary": "The extra text fields asked for (`fields`), each \"\" when not given.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "ParsedContact",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/contact-parse/type",
+          "signatures": [
+            "type ParsedContact = { kind: \"bot\" } | { kind: \"invalid\" } | { kind: \"valid\"; value: ContactMessage }"
+          ],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactReach",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/contact-parse/type",
+          "signatures": ["type ContactReach = \"email\" | \"email-or-phone\""],
+          "summary": "How the visitor must leave a way to answer them: an email, or at least one of email and phone.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ParseContactOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-parse/type",
+          "signatures": ["interface ParseContactOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "choices",
+              "type": "readonly string[]",
+              "optional": true,
+              "summary": "Choice values the form may send; anything else is ignored. None by default.",
+              "default": ""
+            },
+            {
+              "name": "choiceField",
+              "type": "string",
+              "optional": true,
+              "summary": "The checkbox field holding the choices; \"need\" by default.",
+              "default": ""
+            },
+            {
+              "name": "reach",
+              "type": "ContactReach",
+              "optional": true,
+              "summary": "\"email\" (the default) requires a valid email; \"email-or-phone\" requires either, each valid when given.",
+              "default": ""
+            },
+            {
+              "name": "requireMessage",
+              "type": "boolean",
+              "optional": true,
+              "summary": "False lets the message be empty; true by default.",
+              "default": ""
+            },
+            {
+              "name": "minimumMessageLength",
+              "type": "number",
+              "optional": true,
+              "summary": "The fewest characters a required message may have, after trimming; 1 by default.",
+              "default": ""
+            },
+            {
+              "name": "requireChoice",
+              "type": "boolean",
+              "optional": true,
+              "summary": "True requires at least one allowed choice; false by default.",
+              "default": ""
+            },
+            {
+              "name": "fields",
+              "type": "readonly string[]",
+              "optional": true,
+              "summary": "Extra single-line text fields to read, for example `[\"place\"]`.",
+              "default": ""
+            },
+            {
+              "name": "now",
+              "type": "number",
+              "optional": true,
+              "summary": "Now, for the fill-time check (tests).",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "contact-problem",
+      "summary": "",
+      "exports": [
+        {
+          "name": "contactProblems",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-problem",
+          "signatures": [
+            "contactProblems(properties: { name: string; email: string; phone: string }): ContactProblem[]"
+          ],
+          "summary": "What a form's contact details still lack, by the same rules on the page and on the server: a name, and a way to\nreply (an email, a phone or both), each valid when given. Empty when they're complete. Forms add their own checks\n(choices, a message) after these.",
+          "examples": ["contactProblems({ name: \"Ana\", email: \"\", phone: \"912\" }); // [\"phone\"]"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactProblem",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/contact-problem/type",
+          "signatures": ["type ContactProblem = \"name\" | \"reach\" | \"email\" | \"phone\""],
+          "summary": "What's wrong with a form's contact details: no name, no way to reply, or an email or phone that isn't valid.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "contact-send",
+      "summary": "",
+      "exports": [
+        {
+          "name": "ENGLISH_LABELS",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": ["ENGLISH_LABELS: ContactLabels"],
+          "summary": "The email's words in English.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PORTUGUESE_LABELS",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": ["PORTUGUESE_LABELS: ContactLabels"],
+          "summary": "The email's words in Portuguese.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "CONTACT_LABELS",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": ["CONTACT_LABELS: Readonly<Record<string, ContactLabels>>"],
+          "summary": "The built-in words, by language.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "textIn",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": ["textIn(text: ContactText, locale: string): string"],
+          "summary": "Words in the given language: the text itself, its translation, the English one, or the first there is.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "plainDesign",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": ["plainDesign(company: string): EmailDesign"],
+          "summary": "The logo (when the site gives one) and the company's name beside it, when the site gives no design of its own.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "createContactSend",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/contact-send",
+          "signatures": [
+            "createContactSend(properties: ContactSendOptions): (form: FormData, ip: string) => Promise<ContactState>"
+          ],
+          "summary": "Builds the work of a contact form's server action: checks for bots (the honeypot and fill time get a fake success;\nwhat Vercel BotID calls a bot, a refusal like a failed sending, with nothing sent), validates, limits\neach address and everyone together per day (`dailyMaximum`, so a flood can't run up the email bill), then sends one\nemail to both the visitor and the company (`to`), so they share one conversation: replying, the visitor reaches the\ncompany; replying to all, the company reaches the visitor (the sending address is never in the way: replies go to\n`to`). It thanks the visitor by name, says what happens next, lists every detail they gave (their needs one per\nline, their message keeping its lines) and the conversation's identifier (a UUID version 7), and signs off with the\ncompany's name, all in the language the visitor used the form in. It comes from the company by name, with the\nsubject \"Contact · Name (Organization) · <identifier>\" (\"Contacto · …\" in Portuguese). A visitor who left only a\nphone isn't sent anything; the company still is. Sites can accept a phone instead of an email (`reach`), make the\nmessage optional, add fields and give the email's words in more languages (`labels`).",
+          "examples": [
+            "const send = createContactSend({ to: \"contact@sharadox.com\", company: \"Sharadox\" });\n// in a \"use server\" file:\nexport async function sendContact(_: ContactState, form: FormData) { return send(form, ip); }"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactState",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-send/type",
+          "signatures": ["interface ContactState"],
+          "summary": "What the form shows after a submission.",
+          "examples": [],
+          "members": [
+            {
+              "name": "status",
+              "type": "\"invalid\" | \"idle\" | \"sent\" | \"rate-limited\" | \"failed\"",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "ContactText",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/contact-send/type",
+          "signatures": ["type ContactText = string | Readonly<Record<string, string>>"],
+          "summary": "Words the email shows in one language, or in each language by code (`{ en: \"Home\", pt: \"Casa\" }`).",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ContactLabels",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-send/type",
+          "signatures": ["interface ContactLabels"],
+          "summary": "The email's words around the visitor's answers, in one language.",
+          "examples": [],
+          "members": [
+            {
+              "name": "contact",
+              "type": "string",
+              "optional": false,
+              "summary": "The form's name: first in the subject (\"Contact · Ana · …\") and in small capitals above the heading.",
+              "default": ""
+            },
+            {
+              "name": "thanks",
+              "type": "string",
+              "optional": false,
+              "summary": "Before the visitor's name in the heading: \"Thank you\" (\"Thank you, Ana.\").",
+              "default": ""
+            },
+            {
+              "name": "paragraphs",
+              "type": "readonly string[]",
+              "optional": false,
+              "summary": "Under the heading: what happens next, and that replying adds to the conversation.",
+              "default": ""
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "organization",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "email",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "phone",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "needs",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "message",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "conversation",
+              "type": "string",
+              "optional": false,
+              "summary": "Above the conversation's identifier: \"Conversation identifier\".",
+              "default": ""
+            },
+            {
+              "name": "closing",
+              "type": "string",
+              "optional": false,
+              "summary": "Before the company's name at the end: \"Best regards,\".",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "EmailLogo",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-send/type",
+          "signatures": ["interface EmailLogo"],
+          "summary": "The company's logo at the top of every email: a square image (PNG), sent inside the email.",
+          "examples": [],
+          "members": [
+            {
+              "name": "content",
+              "type": "Uint8Array",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "contentType",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "filename",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "ContactSendOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/contact-send/type",
+          "signatures": ["interface ContactSendOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "to",
+              "type": "string",
+              "optional": false,
+              "summary": "The company's address, for example \"contact@sharadox.com\": the email goes to it and to the visitor, and replies\ncome to it.",
+              "default": ""
+            },
+            {
+              "name": "company",
+              "type": "string",
+              "optional": false,
+              "summary": "The company, for example \"Sharadox\". Its emails come from it by name (unless `senderName` says otherwise), and\nsign off with its name. The subject is the form's name, the visitor's and the conversation's identifier:\n\"Contact · Name (Organization) · 019a…\".",
+              "default": ""
+            },
+            {
+              "name": "senderName",
+              "type": "string",
+              "optional": true,
+              "summary": "The name emails come from; the company's by default.",
+              "default": ""
+            },
+            {
+              "name": "senderAddress",
+              "type": "string",
+              "optional": true,
+              "summary": "The sender address (an address the email server may send from); `EMAIL_SENDER_ADDRESS` or the SMTP server user.\nRequired one way or the other with Amazon SES, which has no server user.",
+              "default": ""
+            },
+            {
+              "name": "logo",
+              "type": "() => Promise<EmailLogo>",
+              "optional": true,
+              "summary": "The company's logo at the top of every email, in black, with a thin white outline for darkened mail apps.",
+              "default": ""
+            },
+            {
+              "name": "darkLogo",
+              "type": "() => Promise<EmailLogo>",
+              "optional": true,
+              "summary": "The same logo in white, shown instead where the mail app is in a dark theme (with `logo` only).",
+              "default": ""
+            },
+            {
+              "name": "design",
+              "type": "EmailDesign",
+              "optional": true,
+              "summary": "What makes the emails the company's (email-web-library's `EmailDesign`: its name, its logo's size, whether the\nname sits beside the logo, its signature), in the one layout every mail app shows alike.",
+              "default": ""
+            },
+            {
+              "name": "choices",
+              "type": "Readonly<Record<string, ContactText>>",
+              "optional": true,
+              "summary": "Choices the form may send, and how each is named in the email (in each language, or one); none by default.",
+              "default": ""
+            },
+            {
+              "name": "reach",
+              "type": "ContactReach",
+              "optional": true,
+              "summary": "\"email\" (the default) requires an email; \"email-or-phone\" accepts either way of answering.",
+              "default": ""
+            },
+            {
+              "name": "requireMessage",
+              "type": "boolean",
+              "optional": true,
+              "summary": "False lets the message be empty; true by default.",
+              "default": ""
+            },
+            {
+              "name": "minimumMessageLength",
+              "type": "number",
+              "optional": true,
+              "summary": "The fewest characters a required message may have; 1 by default.",
+              "default": ""
+            },
+            {
+              "name": "requireChoice",
+              "type": "boolean",
+              "optional": true,
+              "summary": "True requires at least one choice; false by default.",
+              "default": ""
+            },
+            {
+              "name": "fields",
+              "type": "Readonly<Record<string, ContactText>>",
+              "optional": true,
+              "summary": "Extra single-line fields the form sends, and how each is named in the email (in each language, or one), for\nexample `{ place: { en: \"Place\", pt: \"Local\" } }`.",
+              "default": ""
+            },
+            {
+              "name": "labels",
+              "type": "Readonly<Record<string, Partial<ContactLabels>>>",
+              "optional": true,
+              "summary": "The email's words in each language, by code, over the built-in English and Portuguese ones. The email is in the\nlanguage the visitor used the form in (English when it has no words for it).",
+              "default": ""
+            },
+            {
+              "name": "rateLimit",
+              "type": "{ window: number; maximum: number }",
+              "optional": true,
+              "summary": "Messages per address per window; 5 per hour by default.",
+              "default": ""
+            },
+            {
+              "name": "dailyMaximum",
+              "type": "number",
+              "optional": true,
+              "summary": "Emails sent per day from everyone together, 50 by default: a ceiling on what a flood from many addresses can cost\nin email sending. Kept by each server instance; past it, visitors are told to try later.",
+              "default": ""
+            },
+            {
+              "name": "readConfiguration",
+              "type": "() => EmailServerConfiguration",
+              "optional": true,
+              "summary": "The email server; read from `EMAIL_SERVER_*` by default.",
+              "default": ""
+            },
+            {
+              "name": "createSender",
+              "type": "(configuration: EmailServerConfiguration) => EmailSender",
+              "optional": true,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "reportError",
+              "type": "(message: string, error: unknown) => void",
+              "optional": true,
+              "summary": "Where failures are reported; `console.error` by default.",
+              "default": ""
+            },
+            {
+              "name": "identifier",
+              "type": "() => string",
+              "optional": true,
+              "summary": "A new conversation identifier, a UUID version 7 by default (tests give their own).",
+              "default": ""
+            },
+            {
+              "name": "isUnwantedBot",
+              "type": "() => Promise<boolean>",
+              "optional": true,
+              "summary": "Whether the request comes from a bot to refuse: Vercel BotID's free Basic check by default (`isUnwantedBot`, which\nlets verified bots through and asks nothing off Vercel). The page must protect its form submissions with\n`protectForms`, or every request looks like a bot.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "field",
+      "summary": "",
+      "exports": [
+        {
+          "name": "readField",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/field",
+          "signatures": ["readField(form: FormData, name: string, maximumLength: number): string"],
+          "summary": "A text field from submitted form data, trimmed and cut to `maximumLength` characters (\"\" when missing).",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "form-protect",
+      "summary": "",
+      "exports": [
+        {
+          "name": "protectForms",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/form-protect",
+          "signatures": ["protectForms(paths: readonly string[], properties?: FormProtectOptions): void"],
+          "summary": "Starts Vercel BotID in the browser for the form submissions to the given paths: a server action posts to the path\nof the page it runs on, so give each page that has a form (`*` matches anything, `/` included). BotID adds its\nproof to those requests only; pages themselves stay open to everyone, search engines and AI crawlers included. Call\nit from the site's `src/instrumentation-client.ts`; the server checks with `isUnwantedBot` (createContactSend does).\nOff Vercel it does nothing.",
+          "examples": ["// src/instrumentation-client.ts\nprotectForms([\"/en\", \"/pt\"]);"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "ProtectedRequest",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/form-protect/type",
+          "signatures": ["interface ProtectedRequest"],
+          "summary": "One request BotID's browser script vouches for: botid/client/core's `initBotId` entry.",
+          "examples": [],
+          "members": [
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "method",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "FormProtectOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/form-protect/type",
+          "signatures": ["interface FormProtectOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "onVercel",
+              "type": "boolean",
+              "optional": true,
+              "summary": "Whether the page runs on Vercel, which serves BotID's script; `NEXT_PUBLIC_VERCEL_ENV` is set there. Elsewhere\nthe script isn't served and would stop the form's request, so nothing is started.",
+              "default": ""
+            },
+            {
+              "name": "initialize",
+              "type": "(options: { protect: ProtectedRequest[] }) => void",
+              "optional": true,
+              "summary": "Starts BotID in the browser; botid/client/core's `initBotId` by default.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "form-protection",
+      "summary": "",
+      "exports": [
+        {
+          "name": "protectFormSubmissions",
+          "kind": "constant",
+          "import": "@sharadox/form-web-library/form-protection",
+          "signatures": [
+            "protectFormSubmissions: (paths: readonly string[], __namedParameters: FormProtectOptions) => void"
+          ],
+          "summary": "",
+          "examples": ["protectForms([\"/en\", \"/pt\"]);"],
+          "members": [],
+          "deprecated": "Use `protectForms` from `@sharadox/form-web-library/form-protect`."
+        },
+        {
+          "name": "ProtectedRequest",
+          "kind": "other",
+          "import": "@sharadox/form-web-library/form-protection/type",
+          "signatures": ["other ProtectedRequest"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "FormProtectionOptions",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/form-protection/type",
+          "signatures": ["type FormProtectionOptions = FormProtectOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [],
+          "deprecated": "Use `FormProtectOptions` from `@sharadox/form-web-library/form-protect/type`."
+        }
+      ]
+    },
+    {
+      "name": "phone-field",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PhoneField",
+          "kind": "component",
+          "import": "@sharadox/form-web-library/phone-field",
+          "signatures": ["PhoneField(properties: PhoneFieldProperties): Element"],
+          "summary": "A phone number with its country: a button with the country's flag and calling code opens a searchable list of every\ncountry (names in the page's language), and beside it a box that takes digits only. Pasting or typing a number\nthat starts with \"+\" or \"00\" picks its country. The form receives one field, `name`, holding \"+351 912345678\" (or\nnothing when no digits were typed). Arrow keys, Enter and Escape work in the list. Colors come from the text and\nfrom `--phone-field-*` variables; the number box takes `inputProps` (id, aria attributes, handlers) and the site's\nown input styles through `inputClassName`.",
+          "examples": [
+            "<PhoneField name=\"phone\" locale=\"pt\" defaultCountry=\"PT\" inputProps={{ id: \"phone\" }} />"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PhoneFieldProperties",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/phone-field/type",
+          "signatures": ["interface PhoneFieldProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "name",
+              "type": "string",
+              "optional": false,
+              "summary": "The form field that receives the full number, \"+351 912345678\".",
+              "default": ""
+            },
+            {
+              "name": "locale",
+              "type": "string",
+              "optional": false,
+              "summary": "The page's language, for the countries' names (BCP 47, \"pt\" or \"en\"; a bare language takes its usual region, pt-PT or en-US).",
+              "default": ""
+            },
+            {
+              "name": "defaultCountry",
+              "type": "\"AC\" | \"AD\" | \"AE\" | \"AF\" | \"AG\" | \"AI\" | \"AL\" | \"AM\" | \"AO\" | \"AR\" | \"AS\" | \"AT\" | \"AU\" | \"AW\" | \"AX\" | \"AZ\" | \"BA\" | \"BB\" | \"BD\" | \"BE\" | \"BF\" | \"BG\" | \"BH\" |…",
+              "optional": true,
+              "summary": "The country chosen at first, and first in the list. Defaults to Portugal.",
+              "default": ""
+            },
+            {
+              "name": "labels",
+              "type": "{ country: string; search: string }",
+              "optional": true,
+              "summary": "The picker's words for assistive technology and the search box. Default English.",
+              "default": ""
+            },
+            {
+              "name": "inputProps",
+              "type": "Omit<InputHTMLAttributes<HTMLInputElement>, \"name\" | \"type\" | \"value\" | \"defaultValue\">",
+              "optional": true,
+              "summary": "Passed to the number box: id, aria attributes, maxLength, onChange and so on (not type, value or name).",
+              "default": ""
+            },
+            {
+              "name": "className",
+              "type": "string",
+              "optional": true,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "inputClassName",
+              "type": "string",
+              "optional": true,
+              "summary": "The site's own class for the number box.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "phone-number",
+      "summary": "",
+      "exports": [
+        {
+          "name": "readPhone",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/phone-number",
+          "signatures": [
+            "readPhone(text: string, current: \"AC\" | \"AD\" | \"AE\" | \"AF\" | \"AG\" | \"AI\" | \"AL\" | \"AM\" | \"AO\" | \"AR\" | \"AS\" | \"AT\" | \"AU\" | \"AW\" | \"AX\" | \"AZ\" | \"BA\" | \"BB\" | \"BD\" | \"BE\" | \"BF\" | \"BG\" | \"BH\" |…): { country; digits }"
+          ],
+          "summary": "Splits what someone typed or pasted into a phone field. A leading \"+\" or \"00\" starts an international number, so\nits calling code picks the country (the longest code that matches; `current` stays when it shares that code, so\nCanada isn't swapped for the United States, and otherwise a shared code goes to its main country). Everything else that isn't a digit is dropped.",
+          "examples": [
+            "readPhone(\"+351 912 345 678\", \"GB\"); // { country: \"PT\", digits: \"912345678\" }\nreadPhone(\"912-345\", \"PT\"); // { country: \"PT\", digits: \"912345\" }"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "fullPhone",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/phone-number",
+          "signatures": [
+            "fullPhone(country: \"AC\" | \"AD\" | \"AE\" | \"AF\" | \"AG\" | \"AI\" | \"AL\" | \"AM\" | \"AO\" | \"AR\" | \"AS\" | \"AT\" | \"AU\" | \"AW\" | \"AX\" | \"AZ\" | \"BA\" | \"BB\" | \"BD\" | \"BE\" | \"BF\" | \"BG\" | \"BH\" |…, digits: string): string"
+          ],
+          "summary": "The full number to send: \"+<calling code> <digits>\", or nothing without digits.",
+          "examples": ["fullPhone(\"PT\", \"912345678\"); // \"+351 912345678\""],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "rate-limit",
+      "summary": "",
+      "exports": [
+        {
+          "name": "createRateLimiter",
+          "kind": "function",
+          "import": "@sharadox/form-web-library/rate-limit",
+          "signatures": ["createRateLimiter(properties: RateLimitOptions): RateLimiter"],
+          "summary": "In-memory sliding-window rate limiter. Best effort: each server instance keeps its own memory.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "RateLimitOptions",
+          "kind": "interface",
+          "import": "@sharadox/form-web-library/rate-limit/type",
+          "signatures": ["interface RateLimitOptions"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "window",
+              "type": "number",
+              "optional": false,
+              "summary": "Window length in milliseconds.",
+              "default": ""
+            },
+            {
+              "name": "maximum",
+              "type": "number",
+              "optional": false,
+              "summary": "Allowed hits per key inside the window.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "RateLimiter",
+          "kind": "type",
+          "import": "@sharadox/form-web-library/rate-limit/type",
+          "signatures": ["type RateLimiter = (key: string, now?: number) => boolean"],
+          "summary": "Records a hit for a key; returns false when the key is over its limit.",
+          "examples": [],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    }
+  ]
+}
